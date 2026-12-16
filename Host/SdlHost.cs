@@ -265,7 +265,6 @@ internal sealed class SdlHost : IDisposable
             }
 
             bool tapeWasPlaying = spectrum.Bus.Tape.IsPlaying;
-            bool tapeWasAtEnd = spectrum.Bus.Tape.AtEnd;
             if (fastTape && tapeWasPlaying)
             {
                 spectrum.RunFrameWithoutOutput(fastTape: true);
@@ -277,13 +276,8 @@ internal sealed class SdlHost : IDisposable
                 continue;
             }
 
-            if (fastTape)
-                spectrum.RunFrameWithFastTape(pixels, audio);
-            else
-                spectrum.RunFrame(pixels, audio);
-            if ((!tapeWasPlaying && spectrum.Bus.Tape.IsPlaying) ||
-                (tapeWasPlaying && !spectrum.Bus.Tape.IsPlaying) ||
-                (!tapeWasAtEnd && spectrum.Bus.Tape.AtEnd))
+            spectrum.RunFrame(pixels, audio);
+            if (tapeWasPlaying && !spectrum.Bus.Tape.IsPlaying)
                 UpdateTapeTitle();
             UploadScreen();
             PresentFrame();
@@ -436,7 +430,7 @@ internal sealed class SdlHost : IDisposable
             string status = tape.IsPlaying
                 ? (fastTape ? "Fast playing" : "Playing")
                 : tape.AtEnd ? "End of tape · F7 to rewind"
-                : fastTape ? "Fast load ready" : "Paused · F6 to play";
+                : fastTape ? "Fast load ready · F6 to play" : "Paused · F6 to play";
             title = $"{WindowTitle} — {name} — {status}";
         }
         if (paused)

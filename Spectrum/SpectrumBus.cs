@@ -29,7 +29,6 @@ public sealed class SpectrumBus : IZ80Bus
     private readonly List<BorderChange> borderChanges = [];
     private readonly List<BeeperChange> beeperChanges = [];
     private Func<long> clock = static () => 0;
-    private Func<ushort> programCounter = static () => 0;
     private int beeperLevel;
     private int beeperFrameLevel;
     private byte joystickState;
@@ -62,7 +61,6 @@ public sealed class SpectrumBus : IZ80Bus
     public void AttachClock(Func<long> readTStates, Func<ushort>? readProgramCounter = null)
     {
         clock = readTStates ?? throw new ArgumentNullException(nameof(readTStates));
-        programCounter = readProgramCounter ?? (static () => 0);
     }
 
     public byte ReadMemory(ushort address) => memory[address];
@@ -98,7 +96,7 @@ public sealed class SpectrumBus : IZ80Bus
             }
         }
 
-        bool earHigh = Tape.ReadEar(clock(), programCounter(), EarInput);
+        bool earHigh = Tape.ReadEar(clock(), EarInput);
         return (byte)(keys | (earHigh ? 0xe0 : 0xa0));
     }
 

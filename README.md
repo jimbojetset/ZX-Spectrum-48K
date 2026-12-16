@@ -35,17 +35,17 @@ Selected files stay on your device. Click, tap or press a key to enable audio.
   punctuation, for example `STUN Runner`. Choose **Load tape** to fetch the tape and
   reset the machine. The current ROM and joystick are retained.
 - **Load tape** on the main panel mounts a local TAP or TZX file up to 16 MiB.
-- For either source, enter `LOAD ""` at the Spectrum prompt. At normal speed, press
-  **Play** afterwards. **Stop** preserves the tape position. **Rewind** returns
+- For either source, enter `LOAD ""` at the Spectrum prompt, then press **Play**.
+  **Stop** preserves the tape position. **Rewind** returns
   to the start and **Eject** removes the tape. On a TZX with stop markers, the counter
   shows the current recording's tape time. Press **Play** after a marker to start the next one.
 - To type `LOAD ""`, press **J**, hold **Symbol Shift** (right Shift) while pressing
   **P** twice, then release Shift and press **Enter**. You can also tap a rubber Shift key
   before each **P** to latch it for one keystroke.
-- **Fast Load** is off by default. Switch it on before entering `LOAD ""` to let
-  the ROM loader take standard blocks automatically. Custom loaders use accelerated playback,
-  so the counter can advance much faster than wall time. The switch stays disabled
-  during accelerated playback and becomes available again when the tape stops.
+- **Fast Load** is off by default. Switch it on before pressing **Play** to speed up
+  playback. The tape stays stopped until you press **Play**, even when the Spectrum
+  is waiting for data. The switch stays disabled during accelerated playback and
+  becomes available again when the tape stops.
   Pressing **Play** at normal speed locks Fast Load until you press **Stop**, load
   another tape or reset the emulator.
 - **Load ROM** boots an alternate 16 KiB ROM. Reloading the page restores the bundled ROM.
@@ -177,24 +177,23 @@ Drop a `.tap` or `.tzx` file onto the emulator window, or mount it at startup.
 dotnet run -- --tape "/path/to/program.tap"
 ```
 
-For testing, `--fastTape` loads standard TAP and TZX data blocks directly when software calls the ROM tape routine:
+Use `--fastTape` to accelerate playback after pressing **F6**.
 
 ```sh
 dotnet run -- --fastTape "Tapes/HOBBIT12.TAP"
 ```
 
-These standard ROM loads complete almost instantly. Turbo TZX blocks and software using a custom loader fall back
-to accelerated pulse playback, with display and audio output skipped until playback pauses or finishes. Fast mode
-starts the tape automatically when it detects a custom loader repeatedly reading the EAR input.
+Fast mode loads standard TAP and TZX blocks directly when the ROM finds the pilot tone.
+Turbo TZX blocks and custom loaders use accelerated pulse playback. Display and audio output
+pause during fast playback.
 
 1. At the BASIC prompt, enter `LOAD ""`. Press **J** for the `LOAD` keyword, then hold **Right Shift**
    and press **P** twice for the quotes. Press **Enter**.
-2. With `--tape`, press **F6** to start playback. A tape mounted with `--fastTape` starts automatically for
-   standard ROM loads and detected custom loaders; use F6 if an unusual loader is not detected.
-   **F6** also pauses or resumes playback, **F7** rewinds, and **F12** resets the Spectrum and rewinds the tape.
+2. Press **F6** to start playback in either mode. Press **F6** again to pause or resume,
+   including after a TZX stop marker. **F7** rewinds, and **F12** resets the Spectrum and rewinds the tape.
 
-The tape monitor plays the same pulses the ROM receives, including the pilot tone and data screech.
-Playback runs at tape speed. TZX support covers standard and turbo
+At normal speed, the tape monitor plays the same pulses the ROM receives, including the pilot tone and data screech.
+TZX support covers standard and turbo
 data, pure tones, pulse sequences, pure data, direct recordings and pause/stop blocks.
 Unsupported TZX blocks are reported when mounting the file.
 

@@ -25,7 +25,7 @@ public sealed class Spectrum48K
     {
         Bus = new SpectrumBus(rom, lateUlaTiming);
         Cpu = new Z80(Bus);
-        Bus.AttachClock(() => Cpu.TStates, () => Cpu.PC);
+        Bus.AttachClock(() => Cpu.TStates);
         Cpu.Reset();
     }
 
@@ -60,11 +60,6 @@ public sealed class Spectrum48K
         RunFrame(pixels, audio, render: true, fastTape: false);
     }
 
-    internal void RunFrameWithFastTape(Span<uint> pixels, Span<float> audio)
-    {
-        RunFrame(pixels, audio, render: true, fastTape: true);
-    }
-
     internal void RunFrameWithoutOutput(bool fastTape = false)
     {
         RunFrame([], [], render: false, fastTape);
@@ -74,15 +69,10 @@ public sealed class Spectrum48K
     {
         long frameStart = nextFrameEnd - TStatesPerFrame;
         Bus.BeginFrame(frameStart, render);
-        Bus.Tape.DetectLoaders = fastTape;
-
         while (Cpu.TStates < nextFrameEnd)
         {
-            if (fastTape)
-            {
-                if (Bus.Tape.IsPlaying ? !render && TrySkipTapeWait() : TryFastTapeLoad())
-                    continue;
-            }
+            if (fastTape && Bus.Tape.IsPlaying && (TryFastTapeLoad() || TrySkipTapeWait()))
+                continue;
 
             Cpu.IntLine = Cpu.TStates % TStatesPerFrame < 32;
             Cpu.Step();
@@ -159,7 +149,9 @@ public sealed class Spectrum48K
         const ushort loadStart = 0x056c;
         const ushort loadReturn = 0x05e0;
         const byte carry = (byte)Z80Flags.Carry;
-        if (Cpu.PC != loadStart || Bus.ReadMemory(loadBytes) != 0x14 || Bus.ReadMemory(loadBytes + 1) != 0x08 ||
+        // Play can arrive while the ROM is already inside LD-EDGE-1 waiting for the pilot.
+        if ((Cpu.PC != loadStart && Cpu.PC != loadStart + 3) ||
+            Bus.ReadMemory(loadBytes) != 0x14 || Bus.ReadMemory(loadBytes + 1) != 0x08 ||
             Bus.ReadMemory(loadStart) != 0xcd || Bus.ReadMemory(loadStart + 1) != 0xe7 ||
             Bus.ReadMemory(loadStart + 2) != 0x05 || Bus.ReadMemory(loadReturn) != 0xfe ||
             Bus.ReadMemory(loadReturn + 1) != 0x01 || Bus.ReadMemory(loadReturn + 2) != 0xc9 ||

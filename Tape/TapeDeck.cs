@@ -3,25 +3,19 @@ namespace ZXSpectrum48K.Tape;
 public sealed class TapeDeck
 {
     private const float MonitorAmplitude = 0.14f;
-    // Custom loaders poll EAR in a tight RAM loop; ROM keyboard scans must not start the tape.
-    private const int MaximumLoaderReadInterval = 60;
-    private const int LoaderReadThreshold = 50;
 
     private readonly List<EarEdge> monitorEdges = [];
     private IReadOnlyList<TapeBlock>? tape;
     private IEnumerator<TapePulse>? pulses;
     private int blockIndex;
-    private bool blockStarted;
+    private long blockStartPosition;
     private long nextPulseAt;
     private long pulseEndPosition;
     private long advancedTo;
-    private long lastLoaderRead = -1;
-    private int loaderReadCount;
     private bool earHigh;
     private bool toggleAtEnd;
     private bool monitorHigh;
     private bool monitorFrameHigh;
-    private bool autoStartBlocked;
 
     public string? FileName { get; private set; }
     public bool IsPlaying { get; private set; }
@@ -29,7 +23,6 @@ public sealed class TapeDeck
     internal long Duration { get; private set; }
     // nextPulseAt is an absolute CPU clock while playing and the remaining pulse length when stopped.
     internal long Position => pulseEndPosition - (IsPlaying ? nextPulseAt - advancedTo : nextPulseAt);
-    internal bool DetectLoaders { get; set; }
     internal long NextEdge(bool high) => IsPlaying && earHigh == high ? nextPulseAt : 0;
     internal float MonitorFrameAmplitude => monitorFrameHigh ? MonitorAmplitude : 0;
 
@@ -58,9 +51,7 @@ public sealed class TapeDeck
     {
         OpenBlock(0);
         IsPlaying = earHigh = toggleAtEnd = false;
-        autoStartBlocked = false;
         nextPulseAt = 0;
-        ResetLoaderDetection();
         SetMonitorLevel(advancedTo, false);
     }
 
@@ -81,34 +72,20 @@ public sealed class TapeDeck
             {
                 nextPulseAt -= tState;
                 IsPlaying = false;
-                autoStartBlocked = true;
                 SetMonitorLevel(tState, false);
             }
         }
         else if (pulses is not null)
         {
-            autoStartBlocked = false;
-            StartPlayback(tState);
+            nextPulseAt += tState;
+            IsPlaying = true;
+            SetMonitorLevel(tState, earHigh);
             AdvanceTo(tState);
         }
     }
 
-    internal bool ReadEar(long tState, ushort programCounter, bool externalEar)
+    internal bool ReadEar(long tState, bool externalEar)
     {
-        if (!IsPlaying && DetectLoaders && !autoStartBlocked && pulses is not null &&
-            IsLoaderCode(programCounter))
-        {
-            long interval = tState - lastLoaderRead;
-            loaderReadCount = interval is > 0 and <= MaximumLoaderReadInterval ? loaderReadCount + 1 : 0;
-            lastLoaderRead = tState;
-            if (loaderReadCount >= LoaderReadThreshold)
-                StartPlayback(tState);
-        }
-        else if (!IsPlaying)
-        {
-            ResetLoaderDetection();
-        }
-
         if (IsPlaying)
             return AdvanceTo(tState);
         return AtEnd ? earHigh : externalEar;
@@ -133,7 +110,6 @@ public sealed class TapeDeck
             if (pulse == TapePulse.Stop)
             {
                 IsPlaying = earHigh = toggleAtEnd = false;
-                autoStartBlocked = true;
                 SetMonitorLevel(nextPulseAt, false);
                 nextPulseAt = 0;
                 break;
@@ -151,38 +127,28 @@ public sealed class TapeDeck
 
     internal bool TryTakeFastBlock(long tState, out byte[] block)
     {
-        if (IsPlaying || pulses is null || blockStarted || tape![blockIndex].StandardData is not { } standardData)
-        {
-            block = [];
+        block = [];
+        AdvanceTo(tState);
+        if (!IsPlaying)
             return false;
-        }
+
+        // The ROM can still synchronise during the pilot, but not after data has begun.
+        TapeBlock current = tape![blockIndex];
+        if (current.StandardData is not { } standardData || Position - blockStartPosition >= current.PilotDuration)
+            return false;
 
         block = standardData;
-        int pause = tape[blockIndex].TrailingPause;
-        pulseEndPosition += tape[blockIndex].Duration;
+        pulseEndPosition = blockStartPosition + current.Duration;
         OpenBlock(blockIndex + 1);
-        nextPulseAt = 0;
-        advancedTo = tState;
+        nextPulseAt = tState;
         earHigh = toggleAtEnd = false;
-        IsPlaying = false;
-        ResetLoaderDetection();
         SetMonitorLevel(tState, false);
         // A custom loader may unpack itself during the silence after its ROM block.
         // Run that gap at fast tape speed, keeping the first pilot pulse in place.
-        if (pause > 0 && pulses is not null && tape[blockIndex].StandardData is null && tape[blockIndex] != TapeBlock.Stop)
-        {
-            nextPulseAt = pause;
-            StartPlayback(tState);
-        }
+        if (pulses is not null && tape[blockIndex].StandardData is null && tape[blockIndex] != TapeBlock.Stop)
+            nextPulseAt += current.TrailingPause;
+        AdvanceTo(tState);
         return true;
-    }
-
-    private void StartPlayback(long tState)
-    {
-        nextPulseAt += tState;
-        IsPlaying = true;
-        ResetLoaderDetection();
-        SetMonitorLevel(tState, earHigh);
     }
 
     private bool MoveNextPulse(out TapePulse pulse)
@@ -191,7 +157,6 @@ public sealed class TapeDeck
         {
             if (pulses.MoveNext())
             {
-                blockStarted = true;
                 pulse = pulses.Current;
                 return true;
             }
@@ -207,7 +172,6 @@ public sealed class TapeDeck
     {
         pulses?.Dispose();
         blockIndex = index;
-        blockStarted = false;
         pulses = tape is not null && index < tape.Count ? tape[index].Pulses.GetEnumerator() : null;
 
         // A TZX may contain several independent loads. Keep the completed counter
@@ -220,16 +184,8 @@ public sealed class TapeDeck
                 for (int i = index; i < tape.Count && tape[i] != TapeBlock.Stop; i++)
                     Duration += tape[i].Duration;
         }
+        blockStartPosition = pulseEndPosition;
     }
-
-    private void ResetLoaderDetection()
-    {
-        lastLoaderRead = -1;
-        loaderReadCount = 0;
-    }
-
-    private static bool IsLoaderCode(ushort programCounter) =>
-        programCounter >= 0x8000 || programCounter is >= 0x05e3 and <= 0x0604;
 
     internal void FillMonitorAudio(long frameStart, long frameEnd, Span<float> samples)
     {

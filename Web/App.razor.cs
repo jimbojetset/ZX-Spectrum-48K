@@ -18,7 +18,9 @@ public partial class App : IDisposable
     private readonly float[] samples = new float[Spectrum48K.AudioSamplesPerFrame];
     private byte[] romImage = DefaultRom();
     private Spectrum48K machine;
+    private GameLibrary library = null!;
     private TapeDeck Tape => machine.Bus.Tape;
+    private string? tapeTitle;
     private bool FastLoadLocked => Tape.IsPlaying || normalSpeedLocked;
     private string TapeStatus => Tape switch
     {
@@ -80,7 +82,7 @@ public partial class App : IDisposable
         bool atEnd = Tape.AtEnd;
         if (fastLoad && playing)
         {
-            // Yield between bursts so Stop and Pause still work during a custom loader.
+            // Yield between bursts so Stop and Pause still work during fast playback.
             long start = Stopwatch.GetTimestamp();
             do
                 machine.RunFrameWithoutOutput(fastTape: true);
@@ -90,13 +92,8 @@ public partial class App : IDisposable
         {
             for (int i = 0; i < frames; i++)
             {
-                if (fastLoad)
-                    machine.RunFrameWithFastTape(pixels, samples);
-                else
-                    machine.RunFrame(pixels, samples);
+                machine.RunFrame(pixels, samples);
                 Sound(MemoryMarshal.AsBytes(samples.AsSpan()));
-                if (fastLoad && Tape.IsPlaying)
-                    break;
             }
 
             if (softwareCrt is null)
@@ -187,6 +184,7 @@ public partial class App : IDisposable
         var next = new Spectrum48K(romImage) { Bus = { Joystick = machine.Bus.Joystick } };
         next.Bus.Tape.Mount(tape.Name, tape.Bytes);
         machine = next;
+        tapeTitle = library.LoadingTitle;
         PowerOn();
     }
 
@@ -213,6 +211,7 @@ public partial class App : IDisposable
     private void Eject()
     {
         Tape.Eject();
+        tapeTitle = null;
         tapeSeconds = 0;
     }
 
@@ -241,11 +240,13 @@ public partial class App : IDisposable
                 romImage = bytes;
                 machine = new Spectrum48K(romImage) { Bus = { Joystick = machine.Bus.Joystick } };
                 romName = file.Name;
+                tapeTitle = null;
                 PowerOn();
             }
             else
             {
                 Tape.Mount(file.Name, bytes);
+                tapeTitle = library.LocalTapeTitle(file.Name);
                 normalSpeedLocked = false;
                 tapeSeconds = 0;
             }

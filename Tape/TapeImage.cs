@@ -39,13 +39,7 @@ internal sealed class TapeImage(byte[] bytes)
     private void ReadTap()
     {
         while (offset < bytes.Length)
-        {
-            byte[] block = Read(Word()).ToArray();
-            if (block.Length < 2)
-                throw new InvalidDataException("A standard tape block needs a flag and a checksum.");
-            StandardData(block, 1_000);
-            FinishBlock(block);
-        }
+            StandardData(Read(Word()).ToArray(), 1_000);
     }
 
     private void ReadTzx()
@@ -64,7 +58,6 @@ internal sealed class TapeImage(byte[] bytes)
                         int pause = Word();
                         byte[] data = Read(Word()).ToArray();
                         StandardData(data, pause);
-                        FinishBlock(data, pause * TStatesPerMillisecond);
                         break;
                     }
                 case 0x11:
@@ -173,15 +166,17 @@ internal sealed class TapeImage(byte[] bytes)
         }
     }
 
-    private void StandardData(ReadOnlyMemory<byte> data, int pause)
+    private void StandardData(byte[] data, int pause)
     {
         if (data.Length < 2)
             throw new InvalidDataException("A standard tape block needs a flag and a checksum.");
 
-        Tone(2_168, data.Span[0] < 128 ? 8_063 : 3_223);
+        Tone(2_168, data[0] < 128 ? 8_063 : 3_223);
+        long pilotDuration = blockDuration;
         blockPulses.Add([new TapePulse(667), new TapePulse(735)]);
         blockDuration += 667 + 735;
         Data(data, 8, 855, 1_710, pause);
+        FinishBlock(data, pilotDuration, pause * TStatesPerMillisecond);
     }
 
     private void Tone(int duration, int count)
@@ -220,13 +215,13 @@ internal sealed class TapeImage(byte[] bytes)
         ]);
     }
 
-    private void FinishBlock(byte[]? standardData = null, int trailingPause = 0)
+    private void FinishBlock(byte[]? standardData = null, long pilotDuration = 0, int trailingPause = 0)
     {
         if (blockPulses.Count == 0)
             return;
 
         IEnumerable<TapePulse>[] pulses = [.. blockPulses];
-        blocks.Add(new TapeBlock(pulses.SelectMany(section => section), blockDuration, standardData, trailingPause));
+        blocks.Add(new TapeBlock(pulses.SelectMany(section => section), blockDuration, standardData, pilotDuration, trailingPause));
         blockDuration = 0;
         blockPulses.Clear();
     }
@@ -282,7 +277,8 @@ internal sealed class TapeImage(byte[] bytes)
     }
 }
 
-internal sealed record TapeBlock(IEnumerable<TapePulse> Pulses, long Duration, byte[]? StandardData, int TrailingPause = 0)
+internal sealed record TapeBlock(IEnumerable<TapePulse> Pulses, long Duration, byte[]? StandardData,
+    long PilotDuration = 0, int TrailingPause = 0)
 {
     public static readonly TapeBlock Stop = new([TapePulse.Stop], 0, null);
 }

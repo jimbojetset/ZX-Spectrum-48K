@@ -34,6 +34,8 @@ public partial class GameLibrary : IDisposable
     [Parameter] public bool Paused { get; set; }
     [Parameter] public EventCallback<(string Name, byte[] Bytes)> OnPlay { get; set; }
 
+    internal string? LoadingTitle => loading?.Title;
+
     private bool Featured => string.IsNullOrWhiteSpace(query) && year.Length == 0;
     private string Status => loading != null ? $"Fetching {loading.Title}…" :
         searching ? "Searching live catalogue…" :
@@ -82,6 +84,22 @@ public partial class GameLibrary : IDisposable
 
     private static string SearchKey(string title) =>
         new string(title.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+
+    internal string LocalTapeTitle(string fileName)
+    {
+        string title = Path.GetFileNameWithoutExtension(fileName).Replace('_', ' ').Trim();
+        if (games != null)
+        {
+            string key = SearchKey(title);
+            string archive = "/" + fileName + ".zip";
+            var matches = games.Where(game => game.Key == key ||
+                game.Tapes.Any(path => path.EndsWith(archive, StringComparison.OrdinalIgnoreCase)))
+                .Select(game => game.Title).Distinct().Take(2).ToArray();
+            if (matches.Length == 1)
+                return matches[0];
+        }
+        return title.Length > 0 ? title : fileName;
+    }
 
     private Task QueryChanged() => FindGames(0);
 

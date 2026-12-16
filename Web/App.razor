@@ -53,7 +53,7 @@
         <section>
             <h2>Tape deck</h2>
             <div class="row tape-files">
-                <GameLibrary Disabled="@readingFile" Paused="@paused" OnPlay="LoadGame" />
+                <GameLibrary @ref="library" Disabled="@readingFile" Paused="@paused" OnPlay="LoadGame" />
                 <label class="file">
                     <svg viewBox="0 0 24 24"><path d="M3 18V5a1 1 0 0 1 1-1h5l2 3h8a1 1 0 0 1 1 1v2M3 19l3-9h16l-3 9z"/></svg>
                     Load tape
@@ -69,7 +69,7 @@
                         <path d="M9 31l3-7h24l3 7M21 13h6"/>
                     </svg>
                     <div>
-                        <strong title="@Tape.FileName">@(Tape.FileName ?? "No tape loaded")</strong>
+                        <strong title="@tapeTitle">@(tapeTitle ?? "No tape loaded")</strong>
                         <div class="row">
                             <span>@TapeStatus</span>
                             <span>@Counter(tapeSeconds) / @Counter(Tape.Duration / Spectrum48K.ClockRate)</span>
