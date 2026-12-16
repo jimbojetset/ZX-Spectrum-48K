@@ -70,6 +70,7 @@ header { margin-bottom: 24px; }
 header img { width: 37px; }
 h1 { font-size: 20px; letter-spacing: -0.8px; margin: 0; }
 h1 span { color: var(--muted); font-weight: 500; }
+label p { display: block; font-size: 13px; color: var(--muted); margin-top: 6px; }
 .status {
     margin-left: auto;
     color: var(--accent);
