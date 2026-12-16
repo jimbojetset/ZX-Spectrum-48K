@@ -1,27 +1,22 @@
-"""Build the searchable 48K tape catalogue from ZXDB metadata (ODbL 1.0)."""
+"""Reproduce the offline fallback from a local ZXDB dump (ODbL 1.0)."""
 
 import csv
 import hashlib
 import io
 import json
 import sys
-import urllib.request
 import zipfile
 from collections import defaultdict
 from pathlib import Path
 
 
-revision = "6987b5637d342028b4b3eaed216768a8dba99972"
 checksum = "7a63d8665a080e47b3a82c796637fcb49b200b667f51abc5a84fbef71f74ef7c"
 
 
 def rows():
-    if len(sys.argv) > 1:
-        data = Path(sys.argv[1]).read_bytes()
-    else:
-        url = f"https://raw.githubusercontent.com/zxdb/ZXDB/{revision}/ZXDB_mysql.sql.zip"
-        with urllib.request.urlopen(url, timeout=90) as response:
-            data = response.read()
+    if len(sys.argv) != 2:
+        sys.exit("Usage: python3 Web/build-library.py ZXDB_mysql.sql.zip")
+    data = Path(sys.argv[1]).read_bytes()
     if hashlib.sha256(data).hexdigest() != checksum:
         raise ValueError("Unexpected ZXDB archive checksum")
 

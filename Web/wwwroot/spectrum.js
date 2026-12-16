@@ -213,5 +213,5 @@ window.spectrum = (() => {
     }
 
     return { start, pause, stop, releaseTouches, updateInput, draw: frame => screen.draw(frame), sound,
-        openLibrary, closeLibrary };
+        openLibrary, closeLibrary, libraryApi: () => document.querySelector('meta[name="spectrum-library"]')?.content };
 })();

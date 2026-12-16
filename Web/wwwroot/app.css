@@ -192,6 +192,7 @@ select { background: #2b2d34; }
     border-radius: 9px;
 }
 .library-button svg { width: 17px; color: var(--accent); }
+.library-button[hidden] { display: none; }
 body:has(.library[open]) { overflow: hidden; }
 .library {
     color: inherit;
@@ -209,12 +210,15 @@ body:has(.library[open]) { overflow: hidden; }
 .library h2 { font-size: 22px; letter-spacing: -.6px; }
 .library button { flex: none; min-height: 38px; padding: 0 12px; border-radius: 9px; }
 .library .close { padding: 0; width: 38px; margin-left: auto; }
+.library-filters { margin-top: 16px; }
+.library-filters select { min-width: 0; min-height: 48px; padding: 0 8px; }
 .search {
+    flex: 1;
+    min-width: 0;
     border-radius: 11px;
     border: 1px solid #41444d;
     background: #131418;
     padding: 0 14px;
-    margin-top: 16px;
 }
 .search:focus-within { border-color: var(--accent); }
 .search input {
@@ -251,6 +255,8 @@ body:has(.library[open]) { overflow: hidden; }
 .library a:hover { text-decoration: underline; }
 .details a { display: inline-block; font-size: 11px; margin: 5px 10px 0 0; }
 .play-game { background: var(--accent); color: #0c3025; }
+.manual { text-align: center; font-size: 13px; }
+.manual .file { margin-top: 6px; padding: 0 6px; min-width: 0; font-size: 12px; }
 .more { width: 100%; margin: 6px 0 12px; }
 .library footer { border-top: 1px solid var(--line); font-size: 12px; padding-top: 12px; line-height: 1.6; }
 @media (max-width: 500px) {

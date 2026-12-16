@@ -1,6 +1,7 @@
 @using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components.Forms
 
-<button class="library-button" disabled="@Disabled" @onclick="Open" aria-haspopup="dialog">
+<button class="library-button" hidden="@(games == null)" disabled="@Disabled" @onclick="Open" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24"><path d="M3 4h4v16H3zM10 4h4v16h-4zM16 5l3-1 3 15-3 1z"/></svg>
     Game library
 </button>
@@ -12,34 +13,38 @@
             <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
     </div>
-    <label class="search row">
+    <div class="row library-filters">
+      <label class="search row">
         <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
         <input type="search" autofocus autocomplete="off" autocapitalize="off" spellcheck="false"
                placeholder="Search 48K games" aria-label="Search by title" maxlength="100"
                disabled="@(loading != null)" @bind="query" @bind:event="oninput" @bind:after="QueryChanged" />
-    </label>
+      </label>
+      <select aria-label="Release year" disabled="@(loading != null)" @bind="year" @bind:after="QueryChanged">
+          <option value="">All years</option>
+          <optgroup label="Modern games">
+              @for (int y = DateTime.UtcNow.Year; y >= 2018; y--)
+              {
+                  <option value="@y">@y</option>
+              }
+          </optgroup>
+          <optgroup label="1982–2017">
+              @for (int y = 2017; y >= 1982; y--)
+              {
+                  <option value="@y">@y</option>
+              }
+          </optgroup>
+      </select>
+    </div>
     @if (error != null)
     {
         <div class="error" role="alert">@error</div>
     }
-    @if (games == null)
+    @if (games != null)
     {
-        @if (error == null)
-        {
-            <p role="status">Opening catalogue…</p>
-        }
-        else
-        {
-            <button @onclick="Open">Retry</button>
-        }
-    }
-    else
-    {
-        <p role="status">@(loading != null ? $"Fetching {loading.Title}…" :
-            string.IsNullOrWhiteSpace(query) ? $"Featured · {games.Length:N0} games in the catalogue" :
-            results.Length == 1 ? "1 match" : $"{results.Length:N0} matches")</p>
-        <div class="results" @key="results">
-            @if (results.Length == 0)
+        <p role="status">@Status</p>
+        <div class="results" @key="(query, year)">
+            @if (results.Length == 0 && !searching)
             {
                 <p>No matching 48K tape. Try a shorter title or use Load tape for your own copy.</p>
             }
@@ -58,22 +63,49 @@
                         <strong>@game.Title</strong>
                         <div>@string.Join(" · ", new[] { game.Year, game.Publisher }.Where(s => s.Length > 0))</div>
                         <a href="@($"https://spectrumcomputing.co.uk/entry/{game.Id}")" target="_blank" rel="noreferrer">Spectrum Computing</a>
-                        <a href="@($"https://worldofspectrum.net/item/{game.Id:D7}/")" target="_blank" rel="noreferrer">WoS</a>
+                        @if (game.Manual || game.Tapes[0].StartsWith("art/"))
+                        {
+                            <a href="@($"https://zxart.ee/route/lang:eng/type:prod/importOrigin:zxdb/importId:{game.Id:D7}")" target="_blank" rel="noreferrer">ZX-Art</a>
+                        }
+                        else if (!game.Tapes[0].StartsWith("/zxdb/"))
+                        {
+                            <a href="@($"https://worldofspectrum.net/item/{game.Id:D7}/")" target="_blank" rel="noreferrer">WoS</a>
+                        }
                     </div>
-                    <button class="play-game" disabled="@(loading != null)" @onclick="() => Play(game)">
-                        @(loading == game ? "Loading…" : "Load & Play")
-                    </button>
+                    @if (game.Manual)
+                    {
+                        <div class="manual">
+                            <a href="@download" target="_blank" rel="noreferrer">1. Get ZIP</a>
+                            <label class="file">
+                                2. Open &amp; Play
+                                <InputFile accept=".zip,.tap,.tzx" aria-label="Open downloaded tape" disabled="@(loading != null)"
+                                           OnChange="e => OpenDownload(game, e.File)" />
+                            </label>
+                        </div>
+                    }
+                    else
+                    {
+                        <button class="play-game" disabled="@(loading != null)" @onclick="() => Play(game)">
+                            @(loading == game ? "Loading…" : "Load & Play")
+                        </button>
+                    }
                 </article>
             }
             @if (limit < results.Length)
             {
                 <button class="more" @onclick="() => limit += 10">Show more</button>
             }
+            else if (more && loading == null)
+            {
+                <button class="more" disabled="@searching" @onclick="() => FindGames(page + 1)">Search more releases</button>
+            }
         </div>
     }
     <footer>
         Load &amp; Play resets the Spectrum and replaces the current tape.
-        Catalogue by <a href="https://github.com/zxdb/ZXDB" target="_blank" rel="noreferrer">ZXDB</a> ·
-        Tapes from the <a href="https://archive.org/details/World_of_Spectrum_June_2017_Mirror" target="_blank" rel="noreferrer">World of Spectrum mirror</a>
+        <br />ZXDB via <a href="https://zxinfo.dk/" target="_blank" rel="noreferrer">ZXInfo</a> ·
+        <a href="https://spectrumcomputing.co.uk/" target="_blank" rel="noreferrer">Spectrum Computing</a> ·
+        <a href="https://zxart.ee/" target="_blank" rel="noreferrer">ZX-Art</a> ·
+        <a href="https://archive.org/details/World_of_Spectrum_June_2017_Mirror" target="_blank" rel="noreferrer">WoS mirror</a>
     </footer>
 </dialog>

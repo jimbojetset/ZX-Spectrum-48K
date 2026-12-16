@@ -1,6 +1,6 @@
 # ZX Spectrum 48K
 
-[Run ZX Spectrum 48K in your browser](https://jimbojetset.github.io/ZX-Spectrum-48K/)
+[Run ZX Spectrum 48K in your browser](https://zx-spectrum-48k.pectrum-48.workers.dev/)
 
 A cycle-timed ZX Spectrum 48K emulator built around the existing Z80 core in `CPU/`.
 
@@ -61,26 +61,63 @@ to the hosted app receives the embedded ROM.
 
 ### Game library
 
-Search runs in the browser using [games.json](Web/wwwroot/games.json), an open
-catalogue derived from [ZXDB](https://github.com/zxdb/ZXDB) under the
+The browser loads [games.json](Web/wwwroot/games.json) in the background.
+Typing at least two letters or selecting a year also queries the Cloudflare
+Worker. It looks up current ZXDB records through [ZXInfo](https://zxinfo.dk/)
+on demand. Metadata can be cached for an hour. New releases do not require
+an emulator build, scheduled job or repository update.
+
+The Worker accepts a game ID and tape slot and checks the catalogue before
+requesting a tape. [Spectrum Computing](https://spectrumcomputing.co.uk/)
+supplies tapes and covers. Older releases can also load from the
+[World of Spectrum mirror](https://archive.org/details/World_of_Spectrum_June_2017_Mirror).
+[ZX-Art](https://zxart.ee/) provides an additional source for matching ZXDB IDs
+marked as allowing distribution. Search by exact title to find external-only
+games such as `All Square`. When ZX-Art refuses Worker access, the browser
+checks the public release metadata directly. Choose **Get ZIP** and then
+**Open & Play** to select that ZIP without extracting it. The emulator
+reads the file locally. Some archive files may be unavailable or use
+unsupported loaders. No tapes are bundled. Local TAP and TZX files stay on
+the device.
+
+The fallback index uses [ZXDB](https://github.com/zxdb/ZXDB) metadata under the
 [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
-It includes games marked available with compatible tapes in the original World of
-Spectrum archive. It excludes demos and 128K-only tapes. Run
-`python3 Web/build-library.py` to regenerate it from the pinned ZXDB snapshot.
+To reproduce it from the original December 2026 snapshot, run
+`python3 Web/build-library.py /path/to/ZXDB_mysql.sql.zip`. Live search never
+downloads this database dump.
 
-Covers load from [Spectrum Computing](https://spectrumcomputing.co.uk/).
-Load & Play requests the chosen tape from the [World of Spectrum mirror](https://archive.org/details/World_of_Spectrum_June_2017_Mirror)
-and extracts it in memory. If the first download fails, the app tries a second
-compatible release when listed. Closing the library cancels the download and
-restores the previous session. Some archive files may be missing or use unsupported
-loaders. Local tape loading works independently of the archive.
+### Hosting and deployment
 
-### GitHub Pages
+Run these commands from the project root with the .NET 10 SDK, the local
+48K ROM and Node.js with npm installed.
 
-The [deployment workflow](.github/workflows/deploy.yml) publishes the Web project
-on every push to `main`. You can also run it manually from the Actions tab.
-The build downloads the [48K ROM from SkoolKit](https://github.com/skoolkid/skoolkit/blob/34b8612244f318e89c701615741de107e3548b88/skoolkit/resources/48.rom)
-and verifies its SHA-256 checksum before embedding it. No tapes are bundled.
+```sh
+dotnet publish Web -c Release
+node --test Cloudflare/worker.test.mjs
+npx wrangler@4 dev --config Cloudflare/wrangler.toml
+```
+
+For a permanent Cloudflare deployment, sign in and publish the Worker and
+the contents of the published `wwwroot` together.
+
+```sh
+npx wrangler@4 login
+npx wrangler@4 deploy --config Cloudflare/wrangler.toml
+```
+
+For another static host, copy `wwwroot` to the web root or a subdirectory.
+Keep `<base href="./">`, serve `.wasm` as `application/wasm` and serve
+`.mjs` as `text/javascript`. Set the
+`spectrum-library` tag in the hosted `index.html` to your Worker endpoint.
+
+```html
+<meta name="spectrum-library" content="https://zx-spectrum-48k.pectrum-48.workers.dev/api/">
+```
+
+Use `api/` when serving both from the same directory. An empty value disables
+live requests and keeps the bundled catalogue and mirror. Remove or regenerate
+any precompressed `index.html.br` and `index.html.gz` after editing.
+The optional [Pages workflow](.github/workflows/deploy.yml) runs manually only.
 
 ## Run with SDL
 
