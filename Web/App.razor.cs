@@ -178,14 +178,16 @@ public partial class App : IDisposable
         Browser.InvokeVoid("spectrum.pause", false);
     }
 
-    private void LoadGame((string Name, byte[] Bytes) tape)
+    private void LoadGame((string Name, byte[] Bytes) tape) =>
+        MountTape(tape.Name, tape.Bytes, library.LoadingTitle);
+
+    private void MountTape(string name, byte[] bytes, string? title = null)
     {
-        // Keep the running game intact until the replacement tape decodes successfully.
-        var next = new Spectrum48K(romImage) { Bus = { Joystick = machine.Bus.Joystick } };
-        next.Bus.Tape.Mount(tape.Name, tape.Bytes);
-        machine = next;
-        tapeTitle = library.LoadingTitle;
-        PowerOn();
+        Tape.Mount(name, bytes);
+        tapeTitle = title ?? library.LocalTapeTitle(name);
+        normalSpeedLocked = false;
+        tapeSeconds = 0;
+        error = null;
     }
 
     private void Play()
@@ -245,10 +247,7 @@ public partial class App : IDisposable
             }
             else
             {
-                Tape.Mount(file.Name, bytes);
-                tapeTitle = library.LocalTapeTitle(file.Name);
-                normalSpeedLocked = false;
-                tapeSeconds = 0;
+                MountTape(file.Name, bytes);
             }
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or Microsoft.JSInterop.JSException)

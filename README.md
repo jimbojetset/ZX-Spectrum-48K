@@ -32,8 +32,8 @@ Selected files stay on your device. Click, tap or press a key to enable audio.
   leaves the current tape mounted, stopped and rewound. **Keyboard** shows or hides
   the rubber keyboard.
 - **Game library** pauses the machine while you browse. Search by title with or without
-  punctuation, for example `STUN Runner`. Choose **Load tape** to fetch the tape and
-  reset the machine. The current ROM and joystick are retained.
+  punctuation, for example `STUN Runner`. Choose **Load tape** to replace the tape
+  without resetting the Spectrum. The new tape is stopped at the beginning.
 - **Load tape** on the main panel mounts a local TAP or TZX file up to 16 MiB.
 - For either source, enter `LOAD ""` at the Spectrum prompt, then press **Play**.
   **Stop** preserves the tape position. **Rewind** returns
