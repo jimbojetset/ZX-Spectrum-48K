@@ -1,5 +1,7 @@
 # ZX Spectrum 48K
 
+[Run ZX Spectrum 48K in your browser](https://jimbojetset.github.io/ZX-Spectrum-48K/)
+
 A cycle-timed ZX Spectrum 48K emulator built around the existing Z80 core in `CPU/`.
 
 Implemented so far:
@@ -15,7 +17,7 @@ Implemented so far:
 
 ## Run in a browser
 
-Use the .NET 10 SDK and put the default 16 KiB ROM at `ROMs/48.rom` before building.
+To run locally, use the .NET 10 SDK and put the default 16 KiB ROM at `ROMs/48.rom` before building.
 The web project embeds this file in the app. Like the SDL version, it uses the original
 bezel and keyboard images in `Assets/`. The ROM stays outside Git.
 
@@ -51,6 +53,13 @@ Use `dotnet run --project Web -p:WasmDebugLevel=1 -p:Optimize=false` to debug th
 To build for static hosting, run `dotnet publish Web -c Release` and serve the contents
 of `Web/bin/Release/net10.0/publish/wwwroot/` over HTTP or HTTPS. Anyone with access
 to the hosted app receives the embedded ROM.
+
+### GitHub Pages
+
+The [deployment workflow](.github/workflows/deploy.yml) publishes the Web project
+on every push to `main`. You can also run it manually from the Actions tab.
+The build downloads the [48K ROM from SkoolKit](https://github.com/skoolkid/skoolkit/blob/34b8612244f318e89c701615741de107e3548b88/skoolkit/resources/48.rom)
+and verifies its SHA-256 checksum before embedding it. No tapes are bundled.
 
 ## Run with SDL
 

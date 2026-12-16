@@ -1,0 +1,73 @@
+name: Deploy ZX Spectrum 48K to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Fetch and verify the 48K ROM
+        run: |
+          mkdir -p ROMs
+          curl --fail --silent --show-error --retry 3 -o ROMs/48.rom \
+            https://raw.githubusercontent.com/skoolkid/skoolkit/34b8612244f318e89c701615741de107e3548b88/skoolkit/resources/48.rom
+          echo 'd55daa439b673b0e3f5897f99ac37ecb45f974d1862b4dadb85dec34af99cb42  ROMs/48.rom' | sha256sum --check
+
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install WebAssembly build tools
+        run: dotnet workload install wasm-tools --skip-manifest-update --source https://api.nuget.org/v3/index.json
+
+      - name: Publish WebAssembly
+        run: dotnet publish "Web/ZX Spectrum 48K Web.csproj" -c Release -o "$RUNNER_TEMP/spectrum-pages"
+
+      - name: Set the Pages base path
+        env:
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
+          site="$RUNNER_TEMP/spectrum-pages/wwwroot"
+          sed -i "s|<base href=\"\./\">|<base href=\"${PAGES_BASE_PATH%/}/\">|" "$site/index.html"
+          rm -f "$site/index.html.br" "$site/index.html.gz"
+          cmp Assets/CRTbezel.png "$site/Assets/CRTbezel.png"
+          cmp Assets/keyboard.png "$site/Assets/keyboard.png"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/spectrum-pages/wwwroot
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
