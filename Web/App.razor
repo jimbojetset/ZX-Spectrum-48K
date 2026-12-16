@@ -50,6 +50,28 @@
             </button>
         </div>
 
+        <section class="system">
+            <h2>Machine</h2>
+            <div class="row">
+                <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zm0-7v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg>
+                <span class="rom" title="@romName">@romName</span>
+                <label class="file secondary">
+                    Load ROM
+                    <InputFile accept=".rom,.bin" disabled="@readingFile" aria-label="Load ROM" OnChange="e => LoadFile(e.File, true)" />
+                </label>
+            </div>
+            <label class="row">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="3"/><path d="M12 8v8M8 12H5l-3 5v3h20v-3l-3-5h-3M2 17h20"/></svg>
+                Joystick
+                <select @bind="machine.Bus.Joystick" @bind:after='() => Browser.InvokeVoid("spectrum.updateInput")'>
+                    <option value="None">None</option>
+                    <option value="Kempston">Kempston</option>
+                    <option value="Sinclair1">Sinclair 1</option>
+                    <option value="Sinclair2">Sinclair 2</option>
+                </select>
+            </label>
+        </section>
+
         <section>
             <h2>Tape deck</h2>
             <div class="row tape-files">
@@ -59,7 +81,12 @@
                     Load tape
                     <InputFile accept=".tap,.tzx" disabled="@readingFile" aria-label="Load tape" OnChange="e => LoadFile(e.File, false)" />
                 </label>
+                
             </div>
+                        <label>
+                <p>Type Load "" press Enter then Play to load the game</p>
+            </label>
+
             <div class="deck @(Tape.IsPlaying && !paused ? "playing" : "")">
                 <div class="track">
                     <svg class="cassette" viewBox="0 0 48 32">
@@ -96,36 +123,13 @@
                     Eject
                 </button>
             </div>
-            <label>
-                <p>Type Load "" press Enter then Play to load the game</p>
-            </label>
             <label class="row fast" title="@(FastLoadLocked ? "Press Stop to change Fast Load" : null)">
                 <svg viewBox="0 0 24 24"><path d="M14 2L4 14h7l-1 8 10-12h-7z"/></svg>
                 Fast Load
                 <input type="checkbox" role="switch" @bind="fastLoad" disabled="@FastLoadLocked">
             </label>
         </section>
-        <section class="system">
-            <h2>Machine</h2>
-            <div class="row">
-                <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zm0-7v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg>
-                <span class="rom" title="@romName">@romName</span>
-                <label class="file secondary">
-                    Load ROM
-                    <InputFile accept=".rom,.bin" disabled="@readingFile" aria-label="Load ROM" OnChange="e => LoadFile(e.File, true)" />
-                </label>
-            </div>
-            <label class="row">
-                <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="3"/><path d="M12 8v8M8 12H5l-3 5v3h20v-3l-3-5h-3M2 17h20"/></svg>
-                Joystick
-                <select @bind="machine.Bus.Joystick" @bind:after='() => Browser.InvokeVoid("spectrum.updateInput")'>
-                    <option value="None">None</option>
-                    <option value="Kempston">Kempston</option>
-                    <option value="Sinclair1">Sinclair 1</option>
-                    <option value="Sinclair2">Sinclair 2</option>
-                </select>
-            </label>
-        </section>
+
         @if (error is not null)
         {
             <div class="error" role="alert">@error</div>

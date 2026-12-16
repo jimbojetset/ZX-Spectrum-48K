@@ -66,7 +66,7 @@ aside {
     box-shadow: inset 0 1px #ffffff0b, 0 16px 44px #0004;
 }
 header, .row, .controls, .transport, .track { display: flex; align-items: center; gap: 10px; }
-header { margin-bottom: 24px; }
+header { margin-bottom: 14px; }
 header img { width: 37px; }
 h1 { font-size: 20px; letter-spacing: -0.8px; margin: 0; }
 h1 span { color: var(--muted); font-weight: 500; }
@@ -124,7 +124,7 @@ button:disabled { opacity: .42; cursor: default; }
 }
 button:enabled:active, .file:active { transform: translateY(1px); filter: brightness(.9); }
 :focus-visible, .file:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
-section { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 22px; }
+section { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
 h2 { margin: 0; font-size: 16px; letter-spacing: -.35px; font-weight: 620; }
 .file, select { margin-left: auto; min-width: 114px; border-radius: 9px; min-height: 37px; padding: 0 12px; }
 .file { position: relative; overflow: hidden; white-space: nowrap; }
@@ -181,7 +181,7 @@ label.row, .system .row { font-size: 14px; font-weight: 500; }
 }
 .fast input:checked { background: var(--accent); }
 .fast input:checked::after { transform: translateX(18px); background: #113229; }
-.system .row { margin-top: 14px; }
+.system .row { margin-top: 4px; }
 select { background: #2b2d34; }
 .error { margin-top: 14px; font-size: 14px; color: #ff9c9c; overflow-wrap: anywhere; }
 .tape-files { margin-top: 12px; }
@@ -273,7 +273,7 @@ body:has(.library[open]) { overflow: hidden; }
     main { padding: 14px; gap: 18px; }
     aside { padding: 20px; }
     header { margin-bottom: 16px; }
-    section { margin-top: 16px; padding-top: 16px; }
+    section { margin-top: 12px; padding-top: 12px; }
     button { min-height: 60px; }
     .fast, .system .row, .deck { margin-top: 12px; }
 }
