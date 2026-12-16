@@ -13,15 +13,18 @@ namespace ZXSpectrum48K.Web;
 public partial class App : IDisposable
 {
     private const int RomSize = 16 * 1024;
-    private const int MaxTapeSize = 16 * 1024 * 1024;
+    internal const int MaxTapeSize = 16 * 1024 * 1024;
     private readonly uint[] pixels = new uint[SpectrumDisplay.Width * SpectrumDisplay.Height];
     private readonly float[] samples = new float[Spectrum48K.AudioSamplesPerFrame];
-    private Spectrum48K machine = new(DefaultRom());
+    private byte[] romImage = DefaultRom();
+    private Spectrum48K machine;
+    private bool typingLoad;
     private TapeDeck Tape => machine.Bus.Tape;
-    private bool FastLoadLocked => Tape.IsPlaying || normalSpeedLocked;
+    private bool FastLoadLocked => typingLoad || Tape.IsPlaying || normalSpeedLocked;
     private string TapeStatus => Tape switch
     {
         { FileName: null } => "TAP / TZX",
+        _ when typingLoad => "Starting…",
         { AtEnd: true } => "End of tape",
         { IsPlaying: false } => "Stopped",
         _ when paused => "Paused",
@@ -53,6 +56,8 @@ public partial class App : IDisposable
         stream.ReadExactly(rom);
         return rom;
     }
+
+    public App() => machine = new(romImage);
 
     protected override void OnAfterRender(bool firstRender)
     {
@@ -87,6 +92,8 @@ public partial class App : IDisposable
         {
             for (int i = 0; i < frames; i++)
             {
+                if (typingLoad)
+                    TypeLoad();
                 if (fastLoad)
                     machine.RunFrameWithFastTape(pixels, samples);
                 else
@@ -123,6 +130,9 @@ public partial class App : IDisposable
     [JSInvokable]
     public int[] Input(int[] keys, bool left, bool right, bool up, bool down, bool backspace)
     {
+        if (typingLoad)
+            return [];
+
         SpectrumBus bus = machine.Bus;
         bus.ReleaseKeyboard();
         foreach (int pin in keys)
@@ -166,11 +176,55 @@ public partial class App : IDisposable
     private void Reset()
     {
         machine.PowerCycle();
+        PowerOn();
+    }
+
+    private void PowerOn()
+    {
+        typingLoad = false;
         paused = false;
         normalSpeedLocked = false;
         error = null;
         tapeSeconds = 0;
         Browser.InvokeVoid("spectrum.pause", false);
+    }
+
+    private void LoadGame((string Name, byte[] Bytes) tape)
+    {
+        // Keep the running game intact until the replacement tape decodes successfully.
+        var next = new Spectrum48K(romImage) { Bus = { Joystick = machine.Bus.Joystick } };
+        next.Bus.Tape.Mount(tape.Name, tape.Bytes);
+        machine = next;
+        PowerOn();
+        typingLoad = true;
+    }
+
+    private void TypeLoad()
+    {
+        // Allow the 48K ROM to test RAM, then type J, Symbol Shift+P twice and Enter.
+        // Leave eight keyboard scans between quotes so the ROM recognises two presses.
+        long frame = machine.FrameNumber - 110;
+        if (frame < 0)
+            return;
+
+        SpectrumBus bus = machine.Bus;
+        bus.ReleaseKeyboard();
+        if (frame < 4)
+            bus.SetKey(6, 3, true);
+        else if (frame is >= 12 and < 16 or >= 24 and < 28)
+        {
+            bus.SetKey(7, 1, true);
+            bus.SetKey(5, 0, true);
+        }
+        else if (frame is >= 36 and < 40)
+            bus.SetKey(6, 0, true);
+        else if (frame >= 40)
+        {
+            typingLoad = false;
+            if (!fastLoad)
+                Play();
+            StateHasChanged();
+        }
     }
 
     private void Play()
@@ -181,6 +235,11 @@ public partial class App : IDisposable
 
     private void Stop()
     {
+        if (typingLoad)
+        {
+            typingLoad = false;
+            machine.Bus.ReleaseKeyboard();
+        }
         // Normal-speed playback stays locked after rewind or end of tape until Stop.
         if (Tape.IsPlaying)
             Tape.TogglePlayback(machine.Cpu.TStates);
@@ -195,6 +254,8 @@ public partial class App : IDisposable
 
     private void Eject()
     {
+        if (typingLoad)
+            Stop();
         Tape.Eject();
         tapeSeconds = 0;
     }
@@ -221,13 +282,16 @@ public partial class App : IDisposable
             await stream.ReadExactlyAsync(bytes);
             if (rom)
             {
-                machine = new Spectrum48K(bytes) { Bus = { Joystick = machine.Bus.Joystick } };
+                romImage = bytes;
+                machine = new Spectrum48K(romImage) { Bus = { Joystick = machine.Bus.Joystick } };
                 romName = file.Name;
-                Reset();
+                PowerOn();
             }
             else
             {
                 Tape.Mount(file.Name, bytes);
+                if (typingLoad)
+                    Stop();
                 normalSpeedLocked = false;
                 tapeSeconds = 0;
             }

@@ -30,6 +30,11 @@ Selected files stay on your device. Click, tap or press a key to enable audio.
 
 - **Pause** freezes the machine and tape. **Reset** power cycles the machine and ejects
   the tape. **Keyboard** shows or hides the rubber keyboard.
+- **Game library** pauses the machine while you browse. Search by title with or without
+  punctuation, for example `STUN Runner`. Choose **Load & Play** to fetch the tape,
+  reset the machine and enter `LOAD ""` automatically. Set **Fast Load** before opening
+  the library if you want accelerated loading. The current ROM and joystick are retained.
+  Automatic typing assumes the standard 48K BASIC keyboard and startup timing.
 - **Load tape** mounts a TAP or TZX file up to 16 MiB. Enter `LOAD ""` at the Spectrum
   prompt, then press **Play**. **Stop** preserves the tape position. **Rewind** returns
   to the start and **Eject** removes the tape. On a TZX with stop markers, the counter
@@ -53,6 +58,22 @@ Use `dotnet run --project Web -p:WasmDebugLevel=1 -p:Optimize=false` to debug th
 To build for static hosting, run `dotnet publish Web -c Release` and serve the contents
 of `Web/bin/Release/net10.0/publish/wwwroot/` over HTTP or HTTPS. Anyone with access
 to the hosted app receives the embedded ROM.
+
+### Game library
+
+Search runs in the browser using [games.json](Web/wwwroot/games.json), an open
+catalogue derived from [ZXDB](https://github.com/zxdb/ZXDB) under the
+[Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+It includes games marked available with compatible tapes in the original World of
+Spectrum archive. It excludes demos and 128K-only tapes. Run
+`python3 Web/build-library.py` to regenerate it from the pinned ZXDB snapshot.
+
+Covers load from [Spectrum Computing](https://spectrumcomputing.co.uk/).
+Load & Play requests the chosen tape from the [World of Spectrum mirror](https://archive.org/details/World_of_Spectrum_June_2017_Mirror)
+and extracts it in memory. If the first download fails, the app tries a second
+compatible release when listed. Closing the library cancels the download and
+restores the previous session. Some archive files may be missing or use unsupported
+loaders. Local tape loading works independently of the archive.
 
 ### GitHub Pages
 

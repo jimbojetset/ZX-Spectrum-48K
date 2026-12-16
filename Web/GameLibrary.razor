@@ -1,0 +1,79 @@
+@using Microsoft.AspNetCore.Components.Web
+
+<button class="library-button" disabled="@Disabled" @onclick="Open" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24"><path d="M3 4h4v16H3zM10 4h4v16h-4zM16 5l3-1 3 15-3 1z"/></svg>
+    Game library
+</button>
+
+<dialog @ref="dialog" aria-labelledby="library-title" class="library">
+    <div class="row">
+        <h2 id="library-title">Game library</h2>
+        <button class="close" aria-label="Close game library" @onclick="Close">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+    </div>
+    <label class="search row">
+        <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input type="search" autofocus autocomplete="off" autocapitalize="off" spellcheck="false"
+               placeholder="Search 48K games" aria-label="Search by title" maxlength="100"
+               disabled="@(loading != null)" @bind="query" @bind:event="oninput" @bind:after="QueryChanged" />
+    </label>
+    @if (error != null)
+    {
+        <div class="error" role="alert">@error</div>
+    }
+    @if (games == null)
+    {
+        @if (error == null)
+        {
+            <p role="status">Opening catalogue…</p>
+        }
+        else
+        {
+            <button @onclick="Open">Retry</button>
+        }
+    }
+    else
+    {
+        <p role="status">@(loading != null ? $"Fetching {loading.Title}…" :
+            string.IsNullOrWhiteSpace(query) ? $"Featured · {games.Length:N0} games in the catalogue" :
+            results.Length == 1 ? "1 match" : $"{results.Length:N0} matches")</p>
+        <div class="results" @key="results">
+            @if (results.Length == 0)
+            {
+                <p>No matching 48K tape. Try a shorter title or use Load tape for your own copy.</p>
+            }
+            @foreach (var game in results.Take(limit))
+            {
+                <article class="row" @key="game.Id">
+                    <div class="cover">
+                        <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><circle cx="16" cy="11" r="2"/><path d="m6 19 2-3h8l2 3"/></svg>
+                        @if (showCovers && game.Cover.Length > 0)
+                        {
+                            <img src="@($"https://spectrumcomputing.co.uk{game.Cover}")" loading="lazy"
+                                 referrerpolicy="no-referrer" alt="" onerror="this.hidden=true" />
+                        }
+                    </div>
+                    <div class="details">
+                        <strong>@game.Title</strong>
+                        <div>@string.Join(" · ", new[] { game.Year, game.Publisher }.Where(s => s.Length > 0))</div>
+                        <a href="@($"https://spectrumcomputing.co.uk/entry/{game.Id}")" target="_blank" rel="noreferrer">Spectrum Computing</a>
+                        <a href="@($"https://worldofspectrum.net/item/{game.Id:D7}/")" target="_blank" rel="noreferrer">WoS</a>
+                    </div>
+                    <button class="play-game" disabled="@(loading != null)" @onclick="() => Play(game)">
+                        @(loading == game ? "Loading…" : "Load & Play")
+                    </button>
+                </article>
+            }
+            @if (limit < results.Length)
+            {
+                <button class="more" @onclick="() => limit += 10">Show more</button>
+            }
+        </div>
+    }
+    <footer>
+        Load &amp; Play resets the Spectrum and replaces the current tape.
+        Catalogue by <a href="https://github.com/zxdb/ZXDB" target="_blank" rel="noreferrer">ZXDB</a> ·
+        Tapes from the <a href="https://archive.org/details/World_of_Spectrum_June_2017_Mirror" target="_blank" rel="noreferrer">World of Spectrum mirror</a>
+    </footer>
+</dialog>

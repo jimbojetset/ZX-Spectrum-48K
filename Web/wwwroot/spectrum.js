@@ -71,7 +71,7 @@ window.spectrum = (() => {
 
     function keyDown(event) {
         if (event.ctrlKey || event.metaKey || event.altKey || !pins.has(event.code)) return;
-        if (event.target.closest("input,select,button")) return;
+        if (event.target.closest("input,select,button,dialog")) return;
         event.preventDefault();
         if (!event.repeat) {
             pressed.add(event.code);
@@ -152,6 +152,11 @@ window.spectrum = (() => {
         canvas.addEventListener("webglcontextlost", event => event.preventDefault(), options);
         canvas.addEventListener("webglcontextrestored", () => screen = createScreen(canvas), options);
         const keyboard = document.querySelector(".keyboard");
+        const library = document.querySelector(".library");
+        library.addEventListener("cancel", event => {
+            event.preventDefault();
+            library.querySelector(".close").click();
+        }, options);
         keys = keyboard.querySelectorAll("[data-pin]");
         keyboard.addEventListener("pointerdown", touchDown, options);
         keyboard.addEventListener("pointerup", touchUp, options);
@@ -169,9 +174,12 @@ window.spectrum = (() => {
         }, options);
         // Return typing to the Spectrum after using the panel with a mouse.
         document.addEventListener("click", event => {
-            if (event.detail && event.target.closest("button,input")) document.activeElement.blur();
+            if (event.detail && !event.target.closest("dialog") && event.target.closest("button,input"))
+                document.activeElement.blur();
         }, options);
-        document.addEventListener("change", event => event.target.blur(), options);
+        document.addEventListener("change", event => {
+            if (!event.target.closest("dialog")) event.target.blur();
+        }, options);
         nextFrame = performance.now();
         animation = requestAnimationFrame(tick);
         return screen.accelerated;
@@ -184,6 +192,18 @@ window.spectrum = (() => {
         releaseAll();
     }
 
+    function openLibrary(dialog) {
+        pause(true);
+        dialog.showModal();
+        dialog.querySelector("input").select();
+    }
+
+    function closeLibrary(dialog, wasPaused) {
+        dialog.close();
+        document.activeElement.blur();
+        pause(wasPaused);
+    }
+
     function stop() {
         events.abort();
         fastTape.port1.close();
@@ -192,5 +212,6 @@ window.spectrum = (() => {
         audio?.close();
     }
 
-    return { start, pause, stop, releaseTouches, updateInput, draw: frame => screen.draw(frame), sound };
+    return { start, pause, stop, releaseTouches, updateInput, draw: frame => screen.draw(frame), sound,
+        openLibrary, closeLibrary };
 })();
