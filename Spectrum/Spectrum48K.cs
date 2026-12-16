@@ -39,8 +39,13 @@ public sealed class Spectrum48K
 
     public void PowerCycle()
     {
-        Bus.ClearRam();
         Bus.Tape.Eject();
+        PowerCycleKeepingTape();
+    }
+
+    internal void PowerCycleKeepingTape()
+    {
+        Bus.ClearRam();
 
         // Match a fresh emulator instance while keeping the configured ROM and ULA timing.
         Cpu.AF = Cpu.SP = 0xffff;

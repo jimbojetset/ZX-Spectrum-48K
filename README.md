@@ -28,8 +28,9 @@ dotnet run --project "Web/ZX Spectrum 48K Web.csproj"
 Open the local URL printed by the server. The emulator runs entirely in the browser.
 Selected files stay on your device. Click, tap or press a key to enable audio.
 
-- **Pause** freezes the machine and tape. **Reset** power cycles the machine and ejects
-  the tape. **Keyboard** shows or hides the rubber keyboard.
+- **Pause** freezes the machine and tape. **Reset** power cycles the machine and
+  leaves the current tape mounted, stopped and rewound. **Keyboard** shows or hides
+  the rubber keyboard.
 - **Game library** pauses the machine while you browse. Search by title with or without
   punctuation, for example `STUN Runner`. Choose **Load tape** to fetch the tape and
   reset the machine. The current ROM and joystick are retained.

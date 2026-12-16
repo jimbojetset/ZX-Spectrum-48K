@@ -168,7 +168,7 @@ public partial class App : IDisposable
 
     private void Reset()
     {
-        machine.PowerCycle();
+        machine.PowerCycleKeepingTape();
         PowerOn();
     }
 
