@@ -79,11 +79,11 @@
                 <progress aria-label="Tape position" value="@Tape.Position" max="@Math.Max(1, Tape.Duration)"></progress>
             </div>
             <div class="transport">
-                <button disabled="@(Tape.FileName is null || typingLoad)" @onclick="Rewind">
+                <button disabled="@(Tape.FileName is null)" @onclick="Rewind">
                     <svg viewBox="0 0 24 24"><path d="M12 5L2 12l10 7zm10 0l-10 7 10 7z"/></svg>
                     Rewind
                 </button>
-                <button disabled="@(Tape.FileName is null || typingLoad || Tape.IsPlaying || Tape.AtEnd)" @onclick="Play">
+                <button disabled="@(Tape.FileName is null || Tape.IsPlaying || Tape.AtEnd)" @onclick="Play">
                     <svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg>
                     Play
                 </button>

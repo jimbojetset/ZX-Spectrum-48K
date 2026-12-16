@@ -31,12 +31,11 @@ Selected files stay on your device. Click, tap or press a key to enable audio.
 - **Pause** freezes the machine and tape. **Reset** power cycles the machine and ejects
   the tape. **Keyboard** shows or hides the rubber keyboard.
 - **Game library** pauses the machine while you browse. Search by title with or without
-  punctuation, for example `STUN Runner`. Choose **Load & Play** to fetch the tape,
-  reset the machine and enter `LOAD ""` automatically. Set **Fast Load** before opening
-  the library if you want accelerated loading. The current ROM and joystick are retained.
-  Automatic typing assumes the standard 48K BASIC keyboard and startup timing.
-- **Load tape** mounts a TAP or TZX file up to 16 MiB. Enter `LOAD ""` at the Spectrum
-  prompt, then press **Play**. **Stop** preserves the tape position. **Rewind** returns
+  punctuation, for example `STUN Runner`. Choose **Load tape** to fetch the tape and
+  reset the machine. The current ROM and joystick are retained.
+- **Load tape** on the main panel mounts a local TAP or TZX file up to 16 MiB.
+- For either source, enter `LOAD ""` at the Spectrum prompt. At normal speed, press
+  **Play** afterwards. **Stop** preserves the tape position. **Rewind** returns
   to the start and **Eject** removes the tape. On a TZX with stop markers, the counter
   shows the current recording's tape time. Press **Play** after a marker to start the next one.
 - To type `LOAD ""`, press **J**, hold **Symbol Shift** (right Shift) while pressing
@@ -75,7 +74,7 @@ supplies tapes and covers. Older releases can also load from the
 marked as allowing distribution. Search by exact title to find external-only
 games such as `All Square`. When ZX-Art refuses Worker access, the browser
 checks the public release metadata directly. Choose **Get ZIP** and then
-**Open & Play** to select that ZIP without extracting it. The emulator
+**Open tape** to select that ZIP without extracting it. The emulator
 reads the file locally. Some archive files may be unavailable or use
 unsupported loaders. No tapes are bundled. Local TAP and TZX files stay on
 the device.

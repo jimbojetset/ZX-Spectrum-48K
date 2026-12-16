@@ -77,7 +77,7 @@
                         <div class="manual">
                             <a href="@download" target="_blank" rel="noreferrer">1. Get ZIP</a>
                             <label class="file">
-                                2. Open &amp; Play
+                                2. Open tape
                                 <InputFile accept=".zip,.tap,.tzx" aria-label="Open downloaded tape" disabled="@(loading != null)"
                                            OnChange="e => OpenDownload(game, e.File)" />
                             </label>
@@ -86,7 +86,7 @@
                     else
                     {
                         <button class="play-game" disabled="@(loading != null)" @onclick="() => Play(game)">
-                            @(loading == game ? "Loading…" : "Load & Play")
+                            @(loading == game ? "Loading…" : "Load tape")
                         </button>
                     }
                 </article>
@@ -102,7 +102,7 @@
         </div>
     }
     <footer>
-        Load &amp; Play resets the Spectrum and replaces the current tape.
+        Loading a tape resets the Spectrum. Enter <code>LOAD ""</code> to begin.
         <br />ZXDB via <a href="https://zxinfo.dk/" target="_blank" rel="noreferrer">ZXInfo</a> ·
         <a href="https://spectrumcomputing.co.uk/" target="_blank" rel="noreferrer">Spectrum Computing</a> ·
         <a href="https://zxart.ee/" target="_blank" rel="noreferrer">ZX-Art</a> ·
