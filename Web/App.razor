@@ -1,0 +1,130 @@
+@using Microsoft.JSInterop
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+@using ZXSpectrum48K.Host
+@using ZXSpectrum48K.Spectrum
+
+<main class="@(keyboardVisible ? "" : "monitor-only")">
+    <div class="machine">
+        <div class="monitor">
+            <div class="glass">
+                <canvas width="704" height="592" aria-label="Spectrum display"></canvas>
+            </div>
+            <img src="Assets/CRTbezel.png" alt="" draggable="false">
+        </div>
+        <div class="keyboard" hidden="@(!keyboardVisible)">
+            <img src="Assets/keyboard.png" width="@KeyboardLayout.ImageWidth" height="@KeyboardLayout.ImageHeight"
+                 alt="ZX Spectrum keyboard" draggable="false">
+            @foreach (var key in KeyboardLayout.Artwork)
+            {
+                <span data-pin="@(key.Row * 5 + key.Bit)" style="@KeyBounds(key)"></span>
+            }
+        </div>
+    </div>
+
+    <aside aria-label="Emulator controls">
+        <header>
+            <img src="spectrum.svg" alt="">
+            <h1>ZX Spectrum <span>48K</span></h1>
+            <span class="status @(paused ? "paused" : "")" role="status">@(paused ? "Paused" : "Running")</span>
+        </header>
+        <div class="controls">
+            <button @onclick="TogglePause">
+                @if (paused)
+                {
+                    <svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor"/></svg>
+                }
+                else
+                {
+                    <svg viewBox="0 0 24 24"><path d="M6 5h3v14H6zm9 0h3v14h-3z" fill="currentColor"/></svg>
+                }
+                @(paused ? "Resume" : "Pause")
+            </button>
+            <button @onclick="Reset" title="Power cycle and eject tape">
+                <svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.3 8.3 0 1 1 1.4 7"/></svg>
+                Reset
+            </button>
+            <button @onclick="ToggleKeyboard" aria-pressed="@(keyboardVisible ? "true" : "false")" title="Show or hide keyboard">
+                <svg viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="2.4"/><path d="M5 9h.2m3.3 0h.2m3.3 0h.2m3.3 0h.2m3.3 0h.2M5 12h.2m3.3 0h.2m3.3 0h.2m3.3 0h.2m3.3 0h.2M8 15.3h8"/></svg>
+                Keyboard
+            </button>
+        </div>
+
+        <section>
+            <div class="row">
+                <h2>Tape deck</h2>
+                <label class="file">
+                    <svg viewBox="0 0 24 24"><path d="M3 18V5a1 1 0 0 1 1-1h5l2 3h8a1 1 0 0 1 1 1v2M3 19l3-9h16l-3 9z"/></svg>
+                    Load tape
+                    <InputFile accept=".tap,.tzx" disabled="@readingFile" aria-label="Load tape" OnChange="e => LoadFile(e.File, false)" />
+                </label>
+            </div>
+            <div class="deck @(Tape.IsPlaying && !paused ? "playing" : "")">
+                <div class="track">
+                    <svg class="cassette" viewBox="0 0 48 32">
+                        <rect x="1" y="1" width="46" height="30" rx="4"/>
+                        <rect x="8" y="7" width="32" height="12" rx="6"/>
+                        <circle cx="14" cy="13" r="3"/><circle cx="34" cy="13" r="3"/>
+                        <path d="M9 31l3-7h24l3 7M21 13h6"/>
+                    </svg>
+                    <div>
+                        <strong title="@Tape.FileName">@(Tape.FileName ?? "No tape loaded")</strong>
+                        <div class="row">
+                            <span>@TapeStatus</span>
+                            <span>@Counter(tapeSeconds) / @Counter(Tape.Duration / Spectrum48K.ClockRate)</span>
+                        </div>
+                    </div>
+                </div>
+                <progress aria-label="Tape position" value="@Tape.Position" max="@Math.Max(1, Tape.Duration)"></progress>
+            </div>
+            <div class="transport">
+                <button disabled="@(Tape.FileName is null)" @onclick="Rewind">
+                    <svg viewBox="0 0 24 24"><path d="M12 5L2 12l10 7zm10 0l-10 7 10 7z"/></svg>
+                    Rewind
+                </button>
+                <button disabled="@(Tape.FileName is null || Tape.IsPlaying || Tape.AtEnd)" @onclick="Play">
+                    <svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg>
+                    Play
+                </button>
+                <button disabled="@(!FastLoadLocked)" @onclick="Stop">
+                    <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
+                    Stop
+                </button>
+                <button disabled="@(Tape.FileName is null)" @onclick="Eject">
+                    <svg viewBox="0 0 24 24"><path d="M4 14h16l-8-9zM4 18h16v1H4z"/></svg>
+                    Eject
+                </button>
+            </div>
+            <label class="row fast" title="@(FastLoadLocked ? "Press Stop to change Fast Load" : null)">
+                <svg viewBox="0 0 24 24"><path d="M14 2L4 14h7l-1 8 10-12h-7z"/></svg>
+                Fast Load
+                <input type="checkbox" role="switch" @bind="fastLoad" disabled="@FastLoadLocked">
+            </label>
+        </section>
+        <section class="system">
+            <h2>Machine</h2>
+            <div class="row">
+                <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zm0-7v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg>
+                <span class="rom" title="@romName">@romName</span>
+                <label class="file secondary">
+                    Load ROM
+                    <InputFile accept=".rom,.bin" disabled="@readingFile" aria-label="Load ROM" OnChange="e => LoadFile(e.File, true)" />
+                </label>
+            </div>
+            <label class="row">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="3"/><path d="M12 8v8M8 12H5l-3 5v3h20v-3l-3-5h-3M2 17h20"/></svg>
+                Joystick
+                <select @bind="machine.Bus.Joystick" @bind:after='() => Browser.InvokeVoid("spectrum.updateInput")'>
+                    <option value="None">None</option>
+                    <option value="Kempston">Kempston</option>
+                    <option value="Sinclair1">Sinclair 1</option>
+                    <option value="Sinclair2">Sinclair 2</option>
+                </select>
+            </label>
+        </section>
+        @if (error is not null)
+        {
+            <div class="error" role="alert">@error</div>
+        }
+    </aside>
+</main>
