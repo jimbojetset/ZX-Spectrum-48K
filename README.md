@@ -88,21 +88,25 @@ downloads this database dump.
 
 ### Hosting and deployment
 
-Run these commands from the project root with the .NET 10 SDK, the local
-48K ROM and Node.js with npm installed.
+From the project root, run `./deploy-cloudflare.sh` to publish the Web app and
+Worker together. Run `./deploy-cloudflare.sh --dry-run` for the same tests,
+Release build and Wrangler packaging checks without uploading anything.
+The script stops before deployment if a test or build fails. After uploading,
+it checks the live assets and searches for S.T.U.N. Runner.
+
+The script needs the .NET 10 SDK, `ROMs/48.rom` and the local
+`Test/SpectrumSelfTest.cs`. Both files are excluded from Git. The script uses
+Node.js and Wrangler from your path. If missing, it installs Wrangler and
+(on Apple Silicon) Node.js in the ignored `Cloudflare/bin/` directory.
+On other platforms, install Node.js 24 with npm first. Wrangler uses your
+local sign-in. No Cloudflare credentials are stored in the script.
+
+For a local preview with Node.js and npm on your path, run
 
 ```sh
 dotnet publish Web -c Release
 node --test Cloudflare/worker.test.mjs
 npx wrangler@4 dev --config Cloudflare/wrangler.toml
-```
-
-For a permanent Cloudflare deployment, sign in and publish the Worker and
-the contents of the published `wwwroot` together.
-
-```sh
-npx wrangler@4 login
-npx wrangler@4 deploy --config Cloudflare/wrangler.toml
 ```
 
 For another static host, copy `wwwroot` to the web root or a subdirectory.
