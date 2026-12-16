@@ -65,15 +65,17 @@ fi
 
 "$wrangler" "${deploy[@]}"
 
-check_cloudflare_site() {
+check_cloudflare_site() (
+    cd "$assets" || return 1
     local file
-    for file in index.html _framework/dotnet.js app.css spectrum.js screen.js zxart.mjs; do
-        curl -fsSL --compressed --max-time 15 "$site/$file" | cmp -s "$assets/$file" - || return 1
+    for file in index.html app.css spectrum.js screen.js zxart.mjs \
+        _framework/blazor.webassembly.js _framework/dotnet.js _framework/zx-spectrum-48k-web.*.wasm; do
+        curl -fsSL --compressed --max-time 15 "$site/$file" | cmp -s "$file" - || return 1
     done
     curl -fsS --max-time 15 "$site/api/search?q=STUN%20Runner" |
         node -e 'const data = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
                  process.exit(data.games?.some(game => game.id === 4965) ? 0 : 1)'
-}
+)
 
 echo "Verifying the live emulator and catalogue…"
 for attempt in {1..6}; do

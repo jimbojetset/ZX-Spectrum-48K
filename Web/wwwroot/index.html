@@ -13,11 +13,50 @@
 </head>
 <body>
     <div id="app">
-        <div class="startup"><img src="spectrum.svg" alt="">Starting ZX Spectrum 48K…</div>
+        <div class="startup" role="status">
+            <img src="spectrum.svg" alt="">
+            <span>Starting ZX Spectrum 48K…</span>
+            <a hidden href="?retry">Retry</a>
+        </div>
     </div>
     <div id="blazor-error-ui" role="alert">The emulator stopped unexpectedly. <a href="">Reload</a></div>
     <script src="screen.js"></script>
     <script src="spectrum.js"></script>
-    <script src="_framework/blazor.webassembly.js"></script>
+    <script src="_framework/blazor.webassembly.js" autostart="false"></script>
+    <script>
+        function showRetry(message) {
+            const startup = document.querySelector(".startup");
+            if (!startup) return;
+            startup.querySelector("span").textContent = message;
+            startup.querySelector("a").hidden = false;
+        }
+
+        if (!window.WebAssembly?.validate) {
+            showRetry("The emulator needs WebAssembly, which is unavailable in this browser.");
+        } else if (!window.Blazor) {
+            showRetry("The Blazor startup script could not be loaded.");
+        } else {
+            const attempt = Date.now();
+            const timeout = setTimeout(() => showRetry("Startup is taking longer than expected."), 30000);
+            function startupFailed(error) {
+                clearTimeout(timeout);
+                showRetry("The emulator could not start. " + (error?.message ?? "Please retry."));
+            }
+
+            // Some runtime download failures reject a separate promise during startup.
+            window.addEventListener("unhandledrejection", event => startupFailed(event.reason), { once: true });
+            Blazor.start({
+                loadBootResource(type, name, uri) {
+                    // The .NET 10 manifest in dotnet.js and the emulator assembly must
+                    // come from the same release. Keep Blazor's integrity checks intact.
+                    if (name === "dotnet.js" || name.startsWith("zx-spectrum-48k-web.") || location.search === "?retry")
+                        return uri + "?boot=" + attempt;
+                }
+            }).catch(error => {
+                console.error(error);
+                startupFailed(error);
+            });
+        }
+    </script>
 </body>
 </html>

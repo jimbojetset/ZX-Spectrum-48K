@@ -17,8 +17,9 @@ body {
     background: radial-gradient(ellipse at 35% 40%, #26282d 0%, #141519 52%, #0d0e11 95%);
 }
 #app { width: 100%; }
-.startup { text-align: center; }
+.startup { max-width: 40rem; margin: auto; padding: 16px; text-align: center; overflow-wrap: anywhere; }
 .startup img { display: block; width: 54px; margin: 0 auto 16px; }
+.startup a { color: var(--accent); }
 #blazor-error-ui { display: none; position: fixed; bottom: 0; background: #491d26; width: 100%; padding: 12px; }
 main {
     display: flex;
